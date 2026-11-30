@@ -1,12 +1,36 @@
 
 const prisma = require("../config/database");
 
-// GET all projects belonging to the authenticated user
-const getAllProjects = async (userId) => {
-  return await prisma.project.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-  });
+// GET all projects with pagination
+const getAllProjects = async (userId, page = 1, limit = 10) => {
+  const skip = (page - 1) * limit;
+
+  const [projects, totalProjects] = await Promise.all([
+    prisma.project.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+
+    prisma.project.count({
+      where: { userId },
+    }),
+  ]);
+
+  const totalPages = Math.ceil(totalProjects / limit);
+
+  return {
+    projects,
+    pagination: {
+      currentPage: page,
+      limit,
+      totalProjects,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    },
+  };
 };
 
 // GET one project

@@ -1,18 +1,48 @@
 
 const projectService = require("../services/projectService");
 
+
 const getAllProjects = async (req, res, next) => {
   try {
-    const projects = await projectService.getAllProjects(req.user.id);
+    const userId = req.user.id;
+
+    const page = Math.max(
+      1,
+      parseInt(req.query.page, 10) || 1
+    );
+
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(req.query.limit, 10) || 10)
+    );
+
+    const result = await projectService.getAllProjects(
+      userId,
+      page,
+      limit
+    );
 
     return res.status(200).json({
       success: true,
-      count: projects.length,
-      data: projects,
+      data: result.projects,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);
   }
+
+
+  return {
+    projects,
+    pagination: {
+      currentPage: page,
+      limit,
+      totalProjects,
+      totalPages: Math.ceil(totalProjects / limit),
+      hasNextPage: page < Math.ceil(totalProjects / limit),
+      hasPreviousPage: page > 1,
+    },
+  };
 };
 
 const getProjectById = async (req, res, next) => {

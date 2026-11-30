@@ -17,6 +17,12 @@ const register = async (req, res, next) => {
         next(error);
     }
 };
+const logout = async (req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
+};
 
 // Login Controller
 const login = async (req, res, next) => {
@@ -71,5 +77,6 @@ const getMe = async (req, res, next) => {
 module.exports = {
     register,
     login,
-    getMe
+    getMe,
+    logout
 };

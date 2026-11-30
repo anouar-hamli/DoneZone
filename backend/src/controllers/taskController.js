@@ -4,12 +4,26 @@ const taskService = require("../services/taskService");
 // GET /api/tasks
 const getAllTasks = async (req, res, next) => {
   try {
-    const tasks = await taskService.getAllTasks(req.user.id);
+    const page = Math.max(
+      1,
+      parseInt(req.query.page, 10) || 1
+    );
+
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(req.query.limit, 10) || 10)
+    );
+
+    const result = await taskService.getAllTasks(
+      req.user.id,
+      page,
+      limit
+    );
 
     return res.status(200).json({
       success: true,
-      count: tasks.length,
-      data: tasks,
+      data: result.tasks,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);

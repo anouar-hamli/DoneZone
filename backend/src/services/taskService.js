@@ -2,35 +2,54 @@
 const prisma = require("../config/database");
 
 // Helper: find a project owned by the authenticated user
-const findUserProject = async (projectId, userId) => {
-  return await prisma.project.findFirst({
-    where: {
-      id: projectId,
+const getAllTasks = async (userId, page = 1, limit = 10) => {
+  const skip = (page - 1) * limit;
+
+  const where = {
+    project: {
       userId,
     },
-  });
-};
+  };
 
-// GET all tasks belonging to the user's projects
-const getAllTasks = async (userId) => {
-  return await prisma.task.findMany({
-    where: {
-      project: {
-        userId,
-      },
-    },
-    include: {
-      project: {
-        select: {
-          id: true,
-          title: true,
+  const [tasks, totalTasks] = await Promise.all([
+    prisma.task.findMany({
+      where,
+
+      include: {
+        project: {
+          select: {
+            id: true,
+            title: true,
+          },
         },
       },
+
+      orderBy: {
+        createdAt: "desc",
+      },
+
+      skip,
+      take: limit,
+    }),
+
+    prisma.task.count({
+      where,
+    }),
+  ]);
+
+  const totalPages = Math.ceil(totalTasks / limit);
+
+  return {
+    tasks,
+    pagination: {
+      currentPage: page,
+      limit,
+      totalTasks,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
     },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+  };
 };
 
 // GET one task
